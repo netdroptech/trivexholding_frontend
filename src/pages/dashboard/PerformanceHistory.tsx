@@ -1,3 +1,4 @@
+import { useCurrency } from '@/lib/currency'
 import { useState, useEffect, useMemo } from 'react'
 import { TrendingUp, TrendingDown, Award, Target, RefreshCw } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -87,6 +88,7 @@ function EquityCurve({ points }: { points: { label: string; value: number }[] })
 
 // ─── Monthly P&L Bar Chart ────────────────────────────────────────────────────
 function MonthlyPnL({ months }: { months: { label: string; pnl: number }[] }) {
+  const { sym } = useCurrency()
   if (months.length === 0) {
     return (
       <div style={{ height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -104,7 +106,7 @@ function MonthlyPnL({ months }: { months: { label: string; pnl: number }[] }) {
           <div key={d.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 4, height: '100%' }}>
             <span style={{ fontSize: 9, color: isPos ? '#60a5fa' : '#f87171', fontWeight: 600 }}>
               {isPos ? '+' : ''}
-              {Math.abs(d.pnl) >= 1000 ? `$${(d.pnl / 1000).toFixed(1)}k` : `$${d.pnl.toFixed(0)}`}
+              {Math.abs(d.pnl) >= 1000 ? `${sym}${(d.pnl / 1000).toFixed(1)}k` : `${sym}${d.pnl.toFixed(0)}`}
             </span>
             <div style={{ height: `${Math.max(pct, 4)}%`, width: '100%', borderRadius: '3px 3px 0 0', background: isPos ? 'rgba(96,165,250,0.7)' : 'rgba(248,113,113,0.7)' }} />
             <span style={{ fontSize: 10, color: 'hsl(240 5% 50%)' }}>{d.label}</span>
@@ -117,6 +119,7 @@ function MonthlyPnL({ months }: { months: { label: string; pnl: number }[] }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export function PerformanceHistory() {
+  const { sym } = useCurrency()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loading,      setLoading]      = useState(true)
   const [error,        setError]        = useState<string | null>(null)
@@ -243,7 +246,7 @@ export function PerformanceHistory() {
               {
                 label: 'Total Return',
                 value: `${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(1)}%`,
-                sub:   `$${fmt(totalProfit)} net profit`,
+                sub:   `${sym}${fmt(totalProfit)} net profit`,
                 icon:  TrendingUp,
                 color: totalProfit >= 0 ? '#60a5fa' : '#f87171',
                 bg:    totalProfit >= 0 ? 'rgba(96,165,250,0.1)' : 'rgba(248,113,113,0.1)',
@@ -257,14 +260,14 @@ export function PerformanceHistory() {
               },
               {
                 label: 'Best Month',
-                value: bestMonth ? `+$${fmt(bestMonth.pnl)}` : '—',
+                value: bestMonth ? `+${sym}${fmt(bestMonth.pnl)}` : '—',
                 sub:   bestMonth ? bestMonth.fullLabel : 'No monthly data yet',
                 icon:  Award,
                 color: '#f59e0b', bg: 'rgba(245,158,11,0.1)',
               },
               {
                 label: 'Worst Month',
-                value: worstMonth && worstMonth.pnl < 0 ? `-$${fmt(Math.abs(worstMonth.pnl))}` : '—',
+                value: worstMonth && worstMonth.pnl < 0 ? `-${sym}${fmt(Math.abs(worstMonth.pnl))}` : '—',
                 sub:   worstMonth && worstMonth.pnl < 0 ? worstMonth.fullLabel : 'No negative months',
                 icon:  TrendingDown,
                 color: '#f87171', bg: 'rgba(248,113,113,0.1)',
@@ -382,7 +385,7 @@ export function PerformanceHistory() {
                       </span>
                     </td>
                     <td style={{ padding: '0.875rem 1.25rem', fontWeight: 600, color: isPos ? '#60a5fa' : '#f87171', whiteSpace: 'nowrap' }}>
-                      {isPos ? '+' : '-'}${fmt(Math.abs(t.amount))}
+                      {isPos ? '+' : '-'}{sym}{fmt(Math.abs(t.amount))}
                     </td>
                     <td style={{ padding: '0.875rem 1.25rem' }}>
                       <span style={{ fontSize: 11, fontWeight: 500, padding: '2px 9px', borderRadius: 999, color: statusColor.color, background: statusColor.bg }}>

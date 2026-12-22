@@ -1,3 +1,4 @@
+import { currencySymbol } from '@/lib/currency'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -26,7 +27,7 @@ interface RecentTx {
   status:    string
   note?:     string
   createdAt: string
-  user:      { firstName: string; lastName: string; email: string }
+  user:      { firstName: string; lastName: string; email: string; currency?: string | null }
 }
 
 // ─── Stat card ────────────────────────────────────────────────────────────────
@@ -212,7 +213,7 @@ export function AdminHome() {
                           <span style={{ fontSize: 11, fontWeight: 700, color: tm.c, background: `${tm.c}18`, padding: '3px 8px', borderRadius: 6 }}>{tm.label}</span>
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 12, fontWeight: 700, color: isOut ? '#f87171' : '#60a5fa', whiteSpace: 'nowrap' }}>
-                          {isOut ? '−' : '+'} ${Number(tx.amount).toLocaleString()}
+                          {isOut ? '−' : '+'} {currencySymbol(tx.user?.currency)}{Number(tx.amount).toLocaleString()}
                         </td>
                         <td style={{ padding: '10px 14px', fontSize: 11, color: 'hsl(240 5% 48%)', whiteSpace: 'nowrap' }}>
                           {new Date(tx.createdAt).toLocaleDateString()}

@@ -1,3 +1,4 @@
+import { currencySymbol, CURRENCY_NAMES } from '@/lib/currency'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
@@ -24,6 +25,11 @@ interface UserDetail {
   status:           string
   kycStatus:        string
   plan:             string
+  currency?:        string | null
+  state?:           string
+  username?:        string
+  nationality?:     string
+  occupation?:      string
   balance:          number
   totalDeposits:    number
   totalWithdrawals: number
@@ -65,7 +71,7 @@ const TX_TYPE: Record<string, { c: string; label: string }> = {
   BONUS:      { c: '#f59e0b', label: 'Bonus'      },
 }
 
-function fmt(n: number) { return `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2 })}` }
+function fmt(n: number, currency?: string | null) { return `${currencySymbol(currency)}${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2 })}` }
 function fmtDate(d?: string) { return d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—' }
 function avatarColor(email: string) {
   const cols = ['#60a5fa','#60a5fa','#60a5fa','#f59e0b','#f87171','#60a5fa']
@@ -320,7 +326,7 @@ export function AdminUserDetail() {
         <Modal title={modal === 'deposit' ? 'Manual Deposit' : modal === 'withdraw' ? 'Manual Withdrawal' : modal === 'profit' ? 'Credit Profit' : modal === 'balance' ? 'Adjust Balance' : 'Change Status'} onClose={() => { setModal(null); setActMsg(''); setBalanceOp('add') }}>
           {(modal === 'deposit' || modal === 'withdraw' || modal === 'profit') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <Field label="Amount (USD)">
+              <Field label={`Amount (${user.currency ?? 'USD'})`}>
                 <input style={inp} type="number" min="0" step="any" value={modalAmt} onChange={e => setModalAmt(e.target.value)} placeholder="0.00" />
               </Field>
               <Field label="Note (optional)">
@@ -356,7 +362,7 @@ export function AdminUserDetail() {
                   ))}
                 </div>
               </Field>
-              <Field label="Amount (USD)">
+              <Field label={`Amount (${user.currency ?? 'USD'})`}>
                 <input style={inp} type="number" min="0" step="any" value={modalAmt} onChange={e => setModalAmt(e.target.value)} placeholder="0.00" />
               </Field>
               {/* Live balance preview */}
@@ -364,18 +370,18 @@ export function AdminUserDetail() {
                 <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 8, padding: '10px 14px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'hsl(240 5% 55%)' }}>
                     <span>Current balance</span>
-                    <span style={{ color: 'hsl(40 6% 80%)' }}>${user.balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                    <span style={{ color: 'hsl(40 6% 80%)' }}>{currencySymbol(user.currency)}{user.balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'hsl(240 5% 55%)', marginTop: 4 }}>
                     <span>{balanceOp === 'add' ? 'Adding' : 'Subtracting'}</span>
                     <span style={{ color: balanceOp === 'add' ? '#60a5fa' : '#f87171' }}>
-                      {balanceOp === 'add' ? '+' : '−'}${Number(modalAmt).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                      {balanceOp === 'add' ? '+' : '−'}{currencySymbol(user.currency)}{Number(modalAmt).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                   <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', marginTop: 8, paddingTop: 8, display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600 }}>
                     <span style={{ color: 'hsl(40 6% 80%)' }}>New balance</span>
                     <span style={{ color: '#60a5fa' }}>
-                      ${Math.max(0, balanceOp === 'add' ? user.balance + Number(modalAmt) : user.balance - Number(modalAmt)).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                      {currencySymbol(user.currency)}{Math.max(0, balanceOp === 'add' ? user.balance + Number(modalAmt) : user.balance - Number(modalAmt)).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                 </div>
@@ -499,10 +505,10 @@ export function AdminUserDetail() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16, marginBottom: 20 }}>
         {/* Balance card */}
         {[
-          { label: 'Balance',          value: fmt(user.balance),          c: '#60a5fa' },
-          { label: 'Total Deposited',  value: fmt(user.totalDeposits),    c: '#60a5fa' },
-          { label: 'Total Withdrawn',  value: fmt(user.totalWithdrawals), c: '#f87171' },
-          { label: 'Total Profit',     value: fmt(user.totalProfit),      c: '#f59e0b' },
+          { label: 'Balance',          value: fmt(user.balance, user.currency),          c: '#60a5fa' },
+          { label: 'Total Deposited',  value: fmt(user.totalDeposits, user.currency),    c: '#60a5fa' },
+          { label: 'Total Withdrawn',  value: fmt(user.totalWithdrawals, user.currency), c: '#f87171' },
+          { label: 'Total Profit',     value: fmt(user.totalProfit, user.currency),      c: '#f59e0b' },
         ].map(s => (
           <div key={s.label} style={{ background: 'hsl(222 60% 5%)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 13, padding: '14px 18px' }}>
             <p style={{ fontSize: 11, color: 'hsl(240 5% 50%)', marginBottom: 5 }}>{s.label}</p>
@@ -814,6 +820,26 @@ export function AdminUserDetail() {
                 ? <input style={inp} value={form.postalCode ?? ''} onChange={e => setForm(f => ({ ...f, postalCode: e.target.value }))} />
                 : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{user.postalCode || '—'}</p>}
             </Field>
+            <Field label="State / Region">
+              {editing
+                ? <input style={inp} value={form.state ?? ''} onChange={e => setForm(f => ({ ...f, state: e.target.value }))} />
+                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{user.state || '—'}</p>}
+            </Field>
+            <Field label="Username">
+              {editing
+                ? <input style={inp} value={form.username ?? ''} onChange={e => setForm(f => ({ ...f, username: e.target.value }))} />
+                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{user.username || '—'}</p>}
+            </Field>
+            <Field label="Nationality">
+              {editing
+                ? <input style={inp} value={form.nationality ?? ''} onChange={e => setForm(f => ({ ...f, nationality: e.target.value }))} />
+                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{user.nationality || '—'}</p>}
+            </Field>
+            <Field label="Occupation">
+              {editing
+                ? <input style={inp} value={form.occupation ?? ''} onChange={e => setForm(f => ({ ...f, occupation: e.target.value }))} />
+                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{user.occupation || '—'}</p>}
+            </Field>
             <Field label="Date of Birth">
               {editing
                 ? <input style={inp} type="date" value={form.dateOfBirth ? form.dateOfBirth.slice(0,10) : ''} onChange={e => setForm(f => ({ ...f, dateOfBirth: e.target.value }))} />
@@ -847,28 +873,36 @@ export function AdminUserDetail() {
                   </select>
                 : <p style={{ fontSize: 13, fontWeight: 700, color: '#f59e0b', padding: '8px 0' }}>{user.plan}</p>}
             </Field>
+            <Field label="Currency">
+              {editing
+                ? <select style={sel} value={form.currency ?? user.currency ?? 'USD'} onChange={e => setForm(f => ({ ...f, currency: e.target.value }))}>
+                    {Object.entries(CURRENCY_NAMES).map(([code, name]) => <option key={code} value={code}>{code} — {name}</option>)}
+                  </select>
+                : <p style={{ fontSize: 13, fontWeight: 700, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{user.currency ?? 'USD'} — {CURRENCY_NAMES[user.currency ?? 'USD']}</p>}
+              {editing && <p style={{ fontSize: 11, color: 'hsl(240 5% 50%)', marginTop: 5 }}>Changes the symbol only. Amounts are not converted.</p>}
+            </Field>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 14 }}>
-            <Field label="Balance (USD)">
+            <Field label={`Balance (${user.currency ?? 'USD'})`}>
               {editing
                 ? <input style={inp} type="number" min="0" step="any" value={form.balance ?? user.balance} onChange={e => setForm(f => ({ ...f, balance: Number(e.target.value) }))} />
-                : <p style={{ fontSize: 13, fontWeight: 700, color: '#60a5fa', padding: '8px 0' }}>{fmt(user.balance)}</p>}
+                : <p style={{ fontSize: 13, fontWeight: 700, color: '#60a5fa', padding: '8px 0' }}>{fmt(user.balance, user.currency)}</p>}
             </Field>
             <Field label="Total Deposits">
               {editing
                 ? <input style={inp} type="number" min="0" step="any" value={form.totalDeposits ?? user.totalDeposits} onChange={e => setForm(f => ({ ...f, totalDeposits: Number(e.target.value) }))} />
-                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{fmt(user.totalDeposits)}</p>}
+                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{fmt(user.totalDeposits, user.currency)}</p>}
             </Field>
             <Field label="Total Withdrawals">
               {editing
                 ? <input style={inp} type="number" min="0" step="any" value={form.totalWithdrawals ?? user.totalWithdrawals} onChange={e => setForm(f => ({ ...f, totalWithdrawals: Number(e.target.value) }))} />
-                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{fmt(user.totalWithdrawals)}</p>}
+                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{fmt(user.totalWithdrawals, user.currency)}</p>}
             </Field>
             <Field label="Total Profit">
               {editing
                 ? <input style={inp} type="number" min="0" step="any" value={form.totalProfit ?? user.totalProfit} onChange={e => setForm(f => ({ ...f, totalProfit: Number(e.target.value) }))} />
-                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{fmt(user.totalProfit)}</p>}
+                : <p style={{ fontSize: 13, color: 'hsl(40 6% 85%)', padding: '8px 0' }}>{fmt(user.totalProfit, user.currency)}</p>}
             </Field>
           </div>
 
@@ -937,7 +971,7 @@ export function AdminUserDetail() {
                         <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6, background: `${tt.c}15`, color: tt.c }}>{tt.label}</span>
                       </td>
                       <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 700, color: isOut ? '#f87171' : '#60a5fa', whiteSpace: 'nowrap' }}>
-                        {isOut ? '−' : '+'}{fmt(tx.amount)}
+                        {isOut ? '−' : '+'}{fmt(tx.amount, user.currency)}
                       </td>
                       <td style={{ padding: '10px 16px' }}>
                         <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 5,

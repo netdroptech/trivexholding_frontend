@@ -1,3 +1,4 @@
+import { useCurrency } from '@/lib/currency'
 import { useState, useEffect, useMemo } from 'react'
 import { Download, Search, Filter, ArrowDownLeft, ArrowUpRight, TrendingUp, RefreshCw } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -42,10 +43,10 @@ function amountColor(type: string, amount: number) {
   return amount >= 0 ? '#60a5fa' : '#f87171'
 }
 
-function formatAmount(type: string, amount: number, currency = 'USD') {
+function formatAmount(type: string, amount: number, sym: string) {
   const abs = Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const prefix = type === 'WITHDRAWAL' ? '-' : '+'
-  return `${prefix}$${abs}`
+  return `${prefix}${sym}${abs}`
 }
 
 function formatDate(iso: string) {
@@ -71,6 +72,7 @@ function descriptionFor(tx: Transaction) {
 
 // ─── Balance-over-time chart (derived from real transactions) ─────────────────
 function BalanceChart({ transactions }: { transactions: Transaction[] }) {
+  const { sym } = useCurrency()
   // Group completed transactions by month and compute running balance
   const monthly = useMemo(() => {
     const map: Record<string, number> = {}
@@ -110,7 +112,7 @@ function BalanceChart({ transactions }: { transactions: Transaction[] }) {
         return (
           <div key={d.month + i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
             <span style={{ fontSize: 10, color: 'hsl(240 5% 55%)', marginBottom: 2 }}>
-              {d.balance >= 1000 ? `$${(d.balance / 1000).toFixed(1)}k` : `$${d.balance.toFixed(0)}`}
+              {d.balance >= 1000 ? `${sym}${(d.balance / 1000).toFixed(1)}k` : `${sym}${d.balance.toFixed(0)}`}
             </span>
             <div style={{
               width: '100%', height: `${pct}%`, minHeight: 4,
@@ -157,6 +159,7 @@ const FILTER_TO_TYPE: Record<string, string> = {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export function AccountStatement() {
+  const { sym, code } = useCurrency()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loading,      setLoading]      = useState(true)
   const [error,        setError]        = useState<string | null>(null)
@@ -217,7 +220,7 @@ export function AccountStatement() {
         descriptionFor(t),
         TYPE_LABEL[t.type] ?? t.type,
         (t.type === 'WITHDRAWAL' ? -t.amount : t.amount).toFixed(2),
-        t.currency,
+        code,
         t.status,
       ])
     ]
@@ -280,9 +283,9 @@ export function AccountStatement() {
               </Card>
             ))
           : [
-              { label: 'Total Deposited', value: `$${totalIn.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,              icon: ArrowDownLeft, color: '#60a5fa', bg: 'rgba(96,165,250,0.1)'  },
-              { label: 'Total Withdrawn', value: `$${totalOut.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,             icon: ArrowUpRight,  color: '#f87171', bg: 'rgba(248,113,113,0.1)' },
-              { label: 'Net Balance',     value: `$${(totalIn - totalOut).toLocaleString('en-US', { minimumFractionDigits: 2 })}`, icon: TrendingUp,    color: '#60a5fa', bg: 'rgba(96,165,250,0.1)'  },
+              { label: 'Total Deposited', value: `${sym}${totalIn.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,              icon: ArrowDownLeft, color: '#60a5fa', bg: 'rgba(96,165,250,0.1)'  },
+              { label: 'Total Withdrawn', value: `${sym}${totalOut.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,             icon: ArrowUpRight,  color: '#f87171', bg: 'rgba(248,113,113,0.1)' },
+              { label: 'Net Balance',     value: `${sym}${(totalIn - totalOut).toLocaleString('en-US', { minimumFractionDigits: 2 })}`, icon: TrendingUp,    color: '#60a5fa', bg: 'rgba(96,165,250,0.1)'  },
             ].map(s => (
               <Card key={s.label} style={{ padding: '1.125rem 1.375rem' }}>
                 <div className="flex items-center justify-between mb-2">
@@ -402,7 +405,7 @@ export function AccountStatement() {
                       </span>
                     </td>
                     <td style={{ padding: '0.875rem 1.25rem', fontWeight: 600, color: amountColor(t.type, t.amount), whiteSpace: 'nowrap' }}>
-                      {formatAmount(t.type, t.amount, t.currency)}
+                      {formatAmount(t.type, t.amount, sym)}
                     </td>
                     <td style={{ padding: '0.875rem 1.25rem' }}>
                       <span style={{ fontSize: 11, fontWeight: 500, padding: '2px 9px', borderRadius: 999, color: sc.color, background: sc.bg, whiteSpace: 'nowrap' }}>

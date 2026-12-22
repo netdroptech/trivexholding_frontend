@@ -1,3 +1,4 @@
+import { useCurrency, CURRENCY_NAMES } from '@/lib/currency'
 import { useState } from 'react'
 import { ArrowLeft, Globe, Clock, DollarSign, Calendar, Save, CheckCircle2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -56,13 +57,6 @@ const TIMEZONES = [
   'UTC+09:00 Japan Standard Time', 'UTC+10:00 AEST (Sydney)',
 ]
 
-const CURRENCIES = [
-  '$ USD — US Dollar', '€ EUR — Euro', '£ GBP — British Pound',
-  '₦ NGN — Nigerian Naira', '¥ JPY — Japanese Yen', 'C$ CAD — Canadian Dollar',
-  'A$ AUD — Australian Dollar', 'CHF — Swiss Franc', '¥ CNY — Chinese Yuan',
-  'R ZAR — South African Rand', 'د.إ AED — UAE Dirham',
-]
-
 const DATE_FORMATS = [
   'MM/DD/YYYY  (01/25/2026)',
   'DD/MM/YYYY  (25/01/2026)',
@@ -84,7 +78,7 @@ export function LanguageRegion() {
   const [saved, setSaved] = useState(false)
   const [lang, setLang]     = useState('en')
   const [tz, setTz]         = useState('UTC+01:00 West Africa Time (Lagos)')
-  const [currency, setCurrency] = useState('$ USD — US Dollar')
+  const { code, sym } = useCurrency()
   const [dateFormat, setDateFormat] = useState(DATE_FORMATS[0])
   const [timeFormat, setTimeFormat] = useState(TIME_FORMATS[0])
   const [numberFormat, setNumberFormat] = useState(NUMBER_FORMATS[0])
@@ -104,7 +98,7 @@ export function LanguageRegion() {
         </button>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 700, color: 'hsl(40 10% 96%)' }}>Language & Region</h1>
-          <p style={{ fontSize: 13, color: 'hsl(240 5% 52%)' }}>Set your preferred language, timezone and currency</p>
+          <p style={{ fontSize: 13, color: 'hsl(240 5% 52%)' }}>Set your preferred language and timezone</p>
         </div>
       </div>
 
@@ -162,10 +156,9 @@ export function LanguageRegion() {
             <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'hsl(240 5% 50%)', marginBottom: 6, letterSpacing: '0.05em', textTransform: 'uppercase' }}>DISPLAY CURRENCY</label>
             <div style={{ position: 'relative' }}>
               <DollarSign size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'hsl(240 5% 42%)', pointerEvents: 'none', zIndex: 1 }} />
-              <select value={currency} onChange={e => setCurrency(e.target.value)} style={{ ...selectStyle, paddingLeft: 34 }}>
-                {CURRENCIES.map(c => <option key={c} value={c} style={{ background: 'hsl(222 87% 6%)' }}>{c}</option>)}
-              </select>
+              <input readOnly value={`${sym.trim()} ${code} — ${CURRENCY_NAMES[code] ?? code}`} style={{ ...selectStyle, paddingLeft: 34, cursor: 'default' }} />
             </div>
+            <p style={{ fontSize: 11, color: 'hsl(240 5% 48%)', marginTop: 6 }}>Your account currency is fixed. Contact support to change it.</p>
           </div>
           <div>
             <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'hsl(240 5% 50%)', marginBottom: 6, letterSpacing: '0.05em', textTransform: 'uppercase' }}>NUMBER FORMAT</label>

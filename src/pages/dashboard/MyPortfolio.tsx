@@ -1,3 +1,4 @@
+import { useCurrency } from '@/lib/currency'
 import { useState, useEffect, useMemo } from 'react'
 import { usePlatformName } from '@/context/PlatformNameContext'
 import { TrendingUp, TrendingDown, ArrowDownLeft, ArrowUpRight, Wallet, RefreshCw } from 'lucide-react'
@@ -136,6 +137,7 @@ function DonutChart({ slices }: { slices: number[] }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export function MyPortfolio() {
+  const { sym } = useCurrency()
   const { platformName } = usePlatformName()
   const { user } = useAuth()
   const [transactions, setTransactions] = useState<Transaction[]>([])
@@ -232,21 +234,21 @@ export function MyPortfolio() {
           : [
               {
                 label: 'Current Balance',
-                value: `$${fmt(balance)}`,
+                value: `${sym}${fmt(balance)}`,
                 sub: 'Available to withdraw',
                 icon: Wallet,
                 color: '#60a5fa', bg: 'rgba(96,165,250,0.1)',
               },
               {
                 label: 'Total Deposited',
-                value: `$${fmt(totalDeposited)}`,
+                value: `${sym}${fmt(totalDeposited)}`,
                 sub: 'All-time deposits',
                 icon: ArrowDownLeft,
                 color: '#60a5fa', bg: 'rgba(96,165,250,0.1)',
               },
               {
                 label: 'Total Profit',
-                value: `$${fmt(totalProfit)}`,
+                value: `${sym}${fmt(totalProfit)}`,
                 sub: returnPct !== 0 ? `${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(1)}% return` : `From ${platformName} returns`,
                 icon: TrendingUp,
                 color: totalProfit >= 0 ? '#60a5fa' : '#f87171',
@@ -254,7 +256,7 @@ export function MyPortfolio() {
               },
               {
                 label: 'Total Withdrawn',
-                value: `$${fmt(totalWithdrawn)}`,
+                value: `${sym}${fmt(totalWithdrawn)}`,
                 sub: 'All-time withdrawals',
                 icon: ArrowUpRight,
                 color: '#f87171', bg: 'rgba(248,113,113,0.1)',
@@ -361,7 +363,7 @@ export function MyPortfolio() {
                       </span>
                     </td>
                     <td style={{ padding: '0.875rem 1.25rem', fontWeight: 600, color: isPos ? '#60a5fa' : '#f87171', whiteSpace: 'nowrap' }}>
-                      {isPos ? '+' : ''}${fmt(Math.abs(t.amount))}
+                      {isPos ? '+' : ''}{sym}{fmt(Math.abs(t.amount))}
                     </td>
                     <td style={{ padding: '0.875rem 1.25rem' }}>
                       <span style={{ fontSize: 11, fontWeight: 500, padding: '2px 9px', borderRadius: 999, color: statusColor.color, background: statusColor.bg }}>

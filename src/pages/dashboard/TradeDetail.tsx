@@ -1,3 +1,4 @@
+import { useCurrency } from '@/lib/currency'
 import { useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
@@ -40,6 +41,7 @@ const DURATIONS = ['30 seconds', '1 minute', '2 minutes', '5 minutes', '10 minut
 const QUICK_AMOUNTS = [10, 25, 50, 100, 250, 500]
 
 export function TradeDetail() {
+  const { sym: cur, code } = useCurrency()
   const { symbol = 'BTCUSDT' } = useParams<{ symbol: string }>()
   const navigate = useNavigate()
   const sym = RENAMED_PAIRS[symbol.toUpperCase()] ?? symbol.toUpperCase()
@@ -316,13 +318,13 @@ export function TradeDetail() {
               fontSize: 12, color: 'hsl(240 5% 55%)', fontWeight: 500, marginBottom: 8,
               display: 'flex', alignItems: 'center', gap: 5,
             }}>
-              <DollarSign size={12} /> Amount (USD)
+              <DollarSign size={12} /> Amount ({code})
             </p>
             <div style={{ position: 'relative' }}>
               <span style={{
                 position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)',
                 color: 'hsl(240 5% 45%)', fontSize: 14, fontWeight: 600, pointerEvents: 'none',
-              }}>$</span>
+              }}>{cur}</span>
               <input
                 type="number"
                 min="1"
@@ -409,9 +411,9 @@ export function TradeDetail() {
               {[
                 { label: 'Asset',     value: sym },
                 { label: 'Direction', value: tradeType, color: tradeType === 'CALL' ? '#60a5fa' : '#f87171' },
-                { label: 'Amount',    value: `$${parseFloat(amount).toFixed(2)}` },
+                { label: 'Amount',    value: `${cur}${parseFloat(amount).toFixed(2)}` },
                 { label: 'Duration',  value: duration },
-                { label: 'Potential Payout', value: `$${(parseFloat(amount) * 1.85).toFixed(2)}`, color: '#60a5fa' },
+                { label: 'Potential Payout', value: `${cur}${(parseFloat(amount) * 1.85).toFixed(2)}`, color: '#60a5fa' },
               ].map(row => (
                 <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
                   <span style={{ fontSize: 12, color: 'hsl(240 5% 50%)' }}>{row.label}</span>

@@ -1,3 +1,4 @@
+import { useCurrency } from '@/lib/currency'
 import { useState, useEffect, useCallback } from 'react'
 import { Check, Shield, Zap, Crown, Loader2, TrendingUp as TrendingUpIcon } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -22,9 +23,6 @@ interface Plan {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function fmt(n: number) {
-  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0 })
-}
 
 function TrendingUpSvg(props: React.SVGProps<SVGSVGElement> & { size?: number }) {
   return (
@@ -70,6 +68,8 @@ function Card({ children, style = {} }: { children: React.ReactNode; style?: Rea
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function InvestmentPlans() {
+  const { sym } = useCurrency()
+  const fmt = (n: number) => sym + n.toLocaleString('en-US', { minimumFractionDigits: 0 })
   const { user } = useAuth()
   const navigate = useNavigate()
   const [plans,   setPlans]   = useState<Plan[]>([])

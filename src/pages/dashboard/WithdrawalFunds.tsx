@@ -1,3 +1,4 @@
+import { useCurrency } from '@/lib/currency'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { ArrowUpRight, Clock, Shield, CheckCircle, AlertCircle, ChevronDown, Lock, Loader2, KeyRound } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -16,9 +17,6 @@ interface Transaction {
   createdAt: string
 }
 
-function fmt(n: number) {
-  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
-}
 function fmtDate(d: string) {
   return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
@@ -112,6 +110,8 @@ function Field({ label, placeholder, value, onChange, mono = false }: {
 }
 
 export function WithdrawalFunds() {
+  const { sym } = useCurrency()
+  const fmt = (n: number) => sym + n.toLocaleString('en-US', { minimumFractionDigits: 2 })
   const { user } = useAuth()
 
   const [method, setMethod]     = useState('crypto')
@@ -452,7 +452,7 @@ export function WithdrawalFunds() {
           </div>
           <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'hsl(40 6% 95%)', marginBottom: 8 }}>Withdrawal Submitted</h2>
           <p style={{ fontSize: 13, color: 'hsl(240 5% 55%)', marginBottom: '1.5rem', lineHeight: 1.6 }}>
-            Your withdrawal request of <strong style={{ color: 'hsl(40 6% 85%)' }}>${numAmount.toFixed(2)}</strong> has been submitted and is pending review. You'll be notified once it's processed.
+            Your withdrawal request of <strong style={{ color: 'hsl(40 6% 85%)' }}>{sym}{numAmount.toFixed(2)}</strong> has been submitted and is pending review. You'll be notified once it's processed.
           </p>
           <button onClick={() => { setStep('form'); setAmount(''); setAddress(''); setAccountHolder(''); setBankName(''); setAccountNumber(''); setRouting(''); setSwift(''); setIban(''); setPaypalEmail(''); setCardHolder(''); setCardNumber(''); setSubmitError(''); setCodeDigits(['','','','','']); setCodeError(''); setFormError(''); fetchWithdrawals() }} style={{ padding: '0.625rem 1.5rem', borderRadius: '0.625rem', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'hsl(40 6% 88%)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
             New Withdrawal
@@ -513,10 +513,10 @@ export function WithdrawalFunds() {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', marginBottom: '1.5rem' }}>
             {[
-              { label: 'Amount',      value: `$${numAmount.toFixed(2)}` },
+              { label: 'Amount',      value: `${sym}${numAmount.toFixed(2)}` },
               { label: 'Method',      value: selected.label },
-              { label: 'Fee',         value: selected.fee },
-              { label: 'You receive', value: `$${numAmount.toFixed(2)}` },
+              { label: 'Fee',         value: selected.fee.replace('$', sym) },
+              { label: 'You receive', value: `${sym}${numAmount.toFixed(2)}` },
               { label: 'Processing',  value: selected.processingTime },
               destinationRow(),
             ].map(r => (
@@ -575,9 +575,9 @@ export function WithdrawalFunds() {
               <p style={{ fontSize: 12, fontWeight: 600, color: 'hsl(240 5% 50%)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '1rem' }}>2 — Withdrawal Details</p>
 
               {/* Amount */}
-              <p style={{ fontSize: 11, color: 'hsl(240 5% 55%)', marginBottom: 6 }}>Amount (USD)</p>
+              <p style={{ fontSize: 11, color: 'hsl(240 5% 55%)', marginBottom: 6 }}>Amount ({user?.currency ?? 'USD'})</p>
               <div style={{ position: 'relative', marginBottom: '1rem' }}>
-                <span style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', fontSize: 16, fontWeight: 600, color: 'hsl(240 5% 55%)' }}>$</span>
+                <span style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', fontSize: 16, fontWeight: 600, color: 'hsl(240 5% 55%)' }}>{sym}</span>
                 <input
                   type="number"
                   placeholder="0.00"
@@ -587,8 +587,8 @@ export function WithdrawalFunds() {
                 />
               </div>
               <div className="grid grid-cols-4 gap-2 mb-4">
-                {['$50', '$100', '$500', 'MAX'].map(v => (
-                  <button key={v} onClick={() => setAmount(v === 'MAX' ? String(balance) : v.replace('$', ''))} style={{ padding: '0.5rem', borderRadius: '0.5rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'hsl(40 6% 75%)', fontSize: 12, cursor: 'pointer' }}>{v}</button>
+                {['50', '100', '500', 'MAX'].map(v => (
+                  <button key={v} onClick={() => setAmount(v === 'MAX' ? String(balance) : v)} style={{ padding: '0.5rem', borderRadius: '0.5rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'hsl(40 6% 75%)', fontSize: 12, cursor: 'pointer' }}>{v === 'MAX' ? v : sym + v}</button>
                 ))}
               </div>
 
@@ -673,9 +673,9 @@ export function WithdrawalFunds() {
             <Card style={{ padding: '1.25rem' }}>
               <p style={{ fontSize: 12, fontWeight: 600, color: 'hsl(240 5% 50%)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.875rem' }}>Method Details</p>
               {[
-                { label: 'Min Amount',  value: selected.minAmount },
+                { label: 'Min Amount',  value: selected.minAmount.replace('$', sym) },
                 { label: 'Processing', value: selected.processingTime },
-                { label: 'Fee',        value: selected.fee },
+                { label: 'Fee',        value: selected.fee.replace('$', sym) },
               ].map(r => (
                 <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.625rem', marginBottom: '0.625rem', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                   <span style={{ fontSize: 12, color: 'hsl(240 5% 55%)' }}>{r.label}</span>

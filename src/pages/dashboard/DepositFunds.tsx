@@ -1,3 +1,4 @@
+import { useCurrency } from '@/lib/currency'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Copy, CheckCircle, AlertCircle, ArrowDownLeft, Clock, Shield, Loader2, Upload, X, ImageIcon } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -29,9 +30,6 @@ interface Transaction {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function fmt(n: number) {
-  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
-}
 function fmtDate(d: string) {
   return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
@@ -55,6 +53,8 @@ function Card({ children, style = {} }: { children: React.ReactNode; style?: Rea
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function DepositFunds() {
+  const { sym } = useCurrency()
+  const fmt = (n: number) => sym + n.toLocaleString('en-US', { minimumFractionDigits: 2 })
   const { user } = useAuth()
 
   const [wallets,        setWallets]        = useState<ActiveWallet[]>([])
@@ -321,9 +321,9 @@ export function DepositFunds() {
                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   {/* Amount input */}
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'hsl(40 6% 70%)', marginBottom: 6 }}>Amount Deposited (USD)</label>
+                    <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'hsl(40 6% 70%)', marginBottom: 6 }}>Amount Deposited ({user?.currency ?? 'USD'})</label>
                     <div style={{ position: 'relative' }}>
-                      <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 14, color: 'hsl(240 5% 50%)', fontWeight: 600 }}>$</span>
+                      <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 14, color: 'hsl(240 5% 50%)', fontWeight: 600 }}>{sym}</span>
                       <input
                         type="number"
                         min="1"

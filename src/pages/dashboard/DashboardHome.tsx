@@ -1,3 +1,4 @@
+import { useCurrency } from '@/lib/currency'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -38,9 +39,6 @@ interface Transaction {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function fmt(n: number) {
-  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
-}
 
 function timeAgo(dateStr: string) {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -138,6 +136,8 @@ function StatCard({ label, value, sub, icon: Icon, loading }: {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function DashboardHome() {
+  const { sym } = useCurrency()
+  const fmt = (n: number) => sym + n.toLocaleString('en-US', { minimumFractionDigits: 2 })
   const navigate  = useNavigate()
   const { user, refreshUser } = useAuth()
 
@@ -636,7 +636,7 @@ export function DashboardHome() {
                 </p>
                 <p style={{ fontSize: 12, color: 'hsl(240 5% 55%)', maxWidth: 560 }}>
                   Connect your cryptocurrency wallet to unlock daily earning opportunities of up to{' '}
-                  <strong style={{ color: 'hsl(40 6% 85%)' }}>$3000</strong> per day.
+                  <strong style={{ color: 'hsl(40 6% 85%)' }}>{sym}3000</strong> per day.
                 </p>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { useCurrency } from '@/lib/currency'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
   Users, TrendingUp, Shield, Copy, RefreshCw, CheckCircle,
@@ -156,12 +157,13 @@ function Skeleton({ w = '100%', h = 14 }: { w?: string | number; h?: string | nu
 }
 
 function PnlBadge({ value }: { value: number }) {
+  const { sym } = useCurrency()
   const pos = value >= 0
   return (
     <span style={{ fontSize: 12, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
       color: pos ? '#60a5fa' : '#f87171',
       background: pos ? 'rgba(96,165,250,0.12)' : 'rgba(248,113,113,0.12)' }}>
-      {pos ? '+' : ''}{fmtMoney(value)}
+      {pos ? '+' : ''}{sym}{fmtMoney(value)}
     </span>
   )
 }
@@ -175,6 +177,7 @@ interface StartCopyModalProps {
   submitting: boolean
 }
 function StartCopyModal({ trader, balance, onClose, onConfirm, submitting }: StartCopyModalProps) {
+  const { sym } = useCurrency()
   const [amount, setAmount]     = useState(String(trader.minAmount))
   const [drawdown, setDrawdown] = useState('')
   const [err, setErr]           = useState('')
@@ -182,7 +185,7 @@ function StartCopyModal({ trader, balance, onClose, onConfirm, submitting }: Sta
   async function handleSubmit() {
     const amt = parseFloat(amount)
     if (isNaN(amt) || amt <= 0) { setErr('Enter a valid amount'); return }
-    if (amt < trader.minAmount) { setErr(`Minimum is $${trader.minAmount}`); return }
+    if (amt < trader.minAmount) { setErr(`Minimum is ${sym}${trader.minAmount}`); return }
     if (amt > balance) { setErr('Amount exceeds your balance'); return }
     const dd = drawdown.trim() ? parseFloat(drawdown) : null
     if (dd !== null && (isNaN(dd) || dd <= 0 || dd > 100)) { setErr('Max drawdown must be 1–100%'); return }
@@ -243,7 +246,7 @@ function StartCopyModal({ trader, balance, onClose, onConfirm, submitting }: Sta
           </span>
           <div style={{ position: 'relative' }}>
             <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
-              color: 'hsl(240 5% 55%)', fontSize: 13 }}>$</span>
+              color: 'hsl(240 5% 55%)', fontSize: 13 }}>{sym}</span>
             <input type="number" value={amount} onChange={e => setAmount(e.target.value)} min={trader.minAmount}
               style={{ width: '100%', padding: '0.625rem 0.875rem 0.625rem 1.75rem',
                 borderRadius: '0.6rem', background: 'rgba(255,255,255,0.05)',
@@ -251,8 +254,8 @@ function StartCopyModal({ trader, balance, onClose, onConfirm, submitting }: Sta
                 fontSize: 14, outline: 'none', boxSizing: 'border-box' }} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5, fontSize: 11 }}>
-            <span style={{ color: 'hsl(240 5% 48%)' }}>Min: <span style={{ color: '#60a5fa' }}>${trader.minAmount.toLocaleString()}</span></span>
-            <span style={{ color: 'hsl(240 5% 48%)' }}>Balance: <span style={{ color: 'hsl(40 6% 80%)' }}>${fmtMoney(balance)}</span></span>
+            <span style={{ color: 'hsl(240 5% 48%)' }}>Min: <span style={{ color: '#60a5fa' }}>{sym}{trader.minAmount.toLocaleString()}</span></span>
+            <span style={{ color: 'hsl(240 5% 48%)' }}>Balance: <span style={{ color: 'hsl(40 6% 80%)' }}>{sym}{fmtMoney(balance)}</span></span>
           </div>
         </label>
 
@@ -309,15 +312,16 @@ interface AdjustAllocModalProps {
   submitting: boolean
 }
 function AdjustAllocModal({ copy, balance, onClose, onConfirm, submitting }: AdjustAllocModalProps) {
+  const { sym } = useCurrency()
   const [amount, setAmount] = useState(String(copy.allocatedAmount))
   const [err, setErr] = useState('')
 
   async function handleSubmit() {
     const amt = parseFloat(amount)
     if (isNaN(amt) || amt <= 0) { setErr('Enter a valid amount'); return }
-    if (amt < copy.minAmount) { setErr(`Minimum is $${copy.minAmount}`); return }
+    if (amt < copy.minAmount) { setErr(`Minimum is ${sym}${copy.minAmount}`); return }
     const diff = amt - copy.allocatedAmount
-    if (diff > 0 && diff > balance) { setErr(`Need $${fmtMoney(diff)} more but balance is $${fmtMoney(balance)}`); return }
+    if (diff > 0 && diff > balance) { setErr(`Need ${sym}${fmtMoney(diff)} more but balance is ${sym}${fmtMoney(balance)}`); return }
     setErr('')
     await onConfirm(copy.id, amt)
   }
@@ -351,7 +355,7 @@ function AdjustAllocModal({ copy, balance, onClose, onConfirm, submitting }: Adj
         <label style={{ display: 'block', marginBottom: '1.25rem' }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'hsl(240 5% 60%)', display: 'block', marginBottom: 6 }}>New Allocation</span>
           <div style={{ position: 'relative' }}>
-            <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'hsl(240 5% 55%)', fontSize: 13 }}>$</span>
+            <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'hsl(240 5% 55%)', fontSize: 13 }}>{sym}</span>
             <input type="number" value={amount} onChange={e => setAmount(e.target.value)} min={copy.minAmount}
               style={{ width: '100%', padding: '0.625rem 0.875rem 0.625rem 1.75rem',
                 borderRadius: '0.6rem', background: 'rgba(255,255,255,0.05)',
@@ -359,8 +363,8 @@ function AdjustAllocModal({ copy, balance, onClose, onConfirm, submitting }: Adj
                 fontSize: 14, outline: 'none', boxSizing: 'border-box' }} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5, fontSize: 11 }}>
-            <span style={{ color: 'hsl(240 5% 48%)' }}>Current: <span style={{ color: '#60a5fa' }}>${fmtMoney(copy.allocatedAmount)}</span></span>
-            <span style={{ color: 'hsl(240 5% 48%)' }}>Avail balance: <span style={{ color: 'hsl(40 6% 80%)' }}>${fmtMoney(balance)}</span></span>
+            <span style={{ color: 'hsl(240 5% 48%)' }}>Current: <span style={{ color: '#60a5fa' }}>{sym}{fmtMoney(copy.allocatedAmount)}</span></span>
+            <span style={{ color: 'hsl(240 5% 48%)' }}>Avail balance: <span style={{ color: 'hsl(40 6% 80%)' }}>{sym}{fmtMoney(balance)}</span></span>
           </div>
         </label>
 
@@ -393,6 +397,7 @@ interface InsufficientModalProps {
   onClose: () => void
 }
 function InsufficientModal({ trader, balance, onClose }: InsufficientModalProps) {
+  const { sym } = useCurrency()
   const navigate = useNavigate()
   return (
     <div onClick={onClose}
@@ -415,11 +420,11 @@ function InsufficientModal({ trader, balance, onClose }: InsufficientModalProps)
         <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'hsl(40 6% 94%)', marginBottom: 8 }}>Insufficient Balance</h3>
         <p style={{ fontSize: 13.5, color: 'hsl(240 5% 58%)', lineHeight: 1.6, marginBottom: '0.5rem' }}>
           To copy <span style={{ color: 'hsl(40 6% 88%)', fontWeight: 600 }}>{trader.name}</span>, you need a minimum of{' '}
-          <span style={{ color: '#60a5fa', fontWeight: 700 }}>${trader.minAmount.toLocaleString()}</span>.
+          <span style={{ color: '#60a5fa', fontWeight: 700 }}>{sym}{trader.minAmount.toLocaleString()}</span>.
         </p>
         <p style={{ fontSize: 13, color: 'hsl(240 5% 48%)', marginBottom: '1.5rem' }}>
           Your current balance is{' '}
-          <span style={{ color: '#f87171', fontWeight: 600 }}>${fmtMoney(balance)}</span>.
+          <span style={{ color: '#f87171', fontWeight: 600 }}>{sym}{fmtMoney(balance)}</span>.
           {' '}Deposit to start copying.
         </p>
         <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '0.6rem',
@@ -428,7 +433,7 @@ function InsufficientModal({ trader, balance, onClose }: InsufficientModalProps)
           <div>
             <p style={{ fontSize: 10, color: 'hsl(240 5% 50%)', marginBottom: 2 }}>Amount needed</p>
             <p style={{ fontSize: '1.1rem', fontWeight: 800, color: '#f87171' }}>
-              +${fmtMoney(Math.max(0, trader.minAmount - balance))}
+              +{sym}{fmtMoney(Math.max(0, trader.minAmount - balance))}
             </p>
           </div>
           <ArrowDownLeft size={20} style={{ color: '#f87171', opacity: 0.6 }} />
@@ -455,6 +460,7 @@ function InsufficientModal({ trader, balance, onClose }: InsufficientModalProps)
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export function CopyTrading() {
+  const { sym } = useCurrency()
   const { user } = useAuth()
   const navigate = useNavigate()
 
@@ -829,7 +835,7 @@ export function CopyTrading() {
                     )}
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'hsl(240 5% 50%)', marginBottom: '0.875rem', marginTop: 'auto' }}>
-                      <span>Min copy: <span style={{ color: 'hsl(40 6% 80%)' }}>${tr.minAmount.toLocaleString()}</span></span>
+                      <span>Min copy: <span style={{ color: 'hsl(40 6% 80%)' }}>{sym}{tr.minAmount.toLocaleString()}</span></span>
                       <span style={{ color: '#93c5fd', fontWeight: 600 }}>0% fees</span>
                     </div>
 
@@ -860,8 +866,8 @@ export function CopyTrading() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px,1fr))', gap: 12, marginBottom: '1.5rem' }}>
               {[
                 { label: 'Active Positions', value: String(activeCopies.length),      icon: Activity,    color: '#60a5fa' },
-                { label: 'Total Allocated',  value: `$${fmtMoney(totalAlloc)}`,        icon: DollarSign,  color: '#60a5fa' },
-                { label: 'Total P&L',        value: `${activePnl >= 0 ? '+' : ''}$${fmtMoney(activePnl)}`, icon: TrendingUp, color: activePnl >= 0 ? '#60a5fa' : '#f87171' },
+                { label: 'Total Allocated',  value: `${sym}${fmtMoney(totalAlloc)}`,        icon: DollarSign,  color: '#60a5fa' },
+                { label: 'Total P&L',        value: `${activePnl >= 0 ? '+' : ''}${sym}${fmtMoney(activePnl)}`, icon: TrendingUp, color: activePnl >= 0 ? '#60a5fa' : '#f87171' },
               ].map(s => (
                 <div key={s.label} style={{ background: 'hsl(222 60% 5%)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '0.875rem', padding: '0.875rem 1rem', display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{ width: 32, height: 32, borderRadius: '0.5rem', background: `${s.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -940,7 +946,7 @@ export function CopyTrading() {
                     {/* Stats row */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px,1fr))', gap: 8 }}>
                       {[
-                        { label: 'Allocated',     value: `$${fmtMoney(copy.allocatedAmount)}`, color: 'hsl(40 6% 85%)' },
+                        { label: 'Allocated',     value: `${sym}${fmtMoney(copy.allocatedAmount)}`, color: 'hsl(40 6% 85%)' },
                         { label: 'Max Drawdown',  value: copy.maxDrawdown != null ? `${copy.maxDrawdown}%` : 'None', color: copy.maxDrawdown ? '#f59e0b' : 'hsl(240 5% 55%)' },
                         { label: "Trader's W/R",  value: `${copy.traderWinRate}%`, color: '#60a5fa' },
                         { label: "Trader Return", value: `+${copy.traderReturnPct}%`, color: '#60a5fa' },
@@ -1025,7 +1031,7 @@ export function CopyTrading() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, flexWrap: 'wrap' }}>
                       <div style={{ textAlign: 'right' }}>
                         <p style={{ fontSize: 11, color: 'hsl(240 5% 50%)' }}>Allocated</p>
-                        <p style={{ fontSize: 13, fontWeight: 700, color: 'hsl(40 6% 85%)' }}>${fmtMoney(row.allocatedAmount)}</p>
+                        <p style={{ fontSize: 13, fontWeight: 700, color: 'hsl(40 6% 85%)' }}>{sym}{fmtMoney(row.allocatedAmount)}</p>
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <p style={{ fontSize: 11, color: 'hsl(240 5% 50%)' }}>P&L</p>
@@ -1107,12 +1113,12 @@ export function CopyTrading() {
                             {tr.tradeType}
                           </span>
                         </td>
-                        <td style={{ padding: '0.625rem 0.75rem', color: 'hsl(40 6% 80%)' }}>${tr.entryPrice.toFixed(4)}</td>
-                        <td style={{ padding: '0.625rem 0.75rem', color: 'hsl(240 5% 55%)' }}>{tr.exitPrice ? `$${tr.exitPrice.toFixed(4)}` : '—'}</td>
+                        <td style={{ padding: '0.625rem 0.75rem', color: 'hsl(40 6% 80%)' }}>{sym}{tr.entryPrice.toFixed(4)}</td>
+                        <td style={{ padding: '0.625rem 0.75rem', color: 'hsl(240 5% 55%)' }}>{tr.exitPrice ? `${sym}${tr.exitPrice.toFixed(4)}` : '—'}</td>
                         <td style={{ padding: '0.625rem 0.75rem', color: 'hsl(240 5% 65%)' }}>{tr.lotSize}</td>
                         <td style={{ padding: '0.625rem 0.75rem' }}>
                           <span style={{ color: pnlPos ? '#60a5fa' : '#f87171', fontWeight: 700 }}>
-                            {pnlPos ? '+' : ''}${fmtMoney(tr.profitLoss)}
+                            {pnlPos ? '+' : ''}{sym}{fmtMoney(tr.profitLoss)}
                           </span>
                         </td>
                         <td style={{ padding: '0.625rem 0.75rem' }}>

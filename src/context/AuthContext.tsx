@@ -27,6 +27,7 @@ export interface AuthUser {
   status:      string
   kycStatus:   string
   plan:        string
+  currency?:   string | null
   balance:     number
   totalDeposits:    number
   totalWithdrawals: number

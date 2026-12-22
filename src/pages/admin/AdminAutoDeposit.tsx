@@ -1,3 +1,4 @@
+import { currencySymbol } from '@/lib/currency'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { adminApi } from '@/lib/api'
 import { Plus, Pencil, Trash2, Play, Pause, RefreshCw, Clock, Zap, Users, DollarSign, X, ChevronDown, Search } from 'lucide-react'
@@ -9,6 +10,7 @@ interface AutoDeposit {
   userName: string
   userEmail: string
   userBalance: number
+  userCurrency?: string
   amount: number
   intervalMinutes: number
   intervalLabel: string
@@ -26,6 +28,7 @@ interface UserOption {
   fullName: string
   email: string
   balance: number
+  currency?: string
 }
 
 interface Stats {
@@ -52,8 +55,8 @@ const INTERVALS = [
   { label: '1 Month',     minutes: 43200 },
 ]
 
-const fmt = (n: number) =>
-  `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const fmt = (n: number, currency?: string | null) =>
+  `${currencySymbol(currency)}${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const timeAgo = (iso: string | null) => {
   if (!iso) return '—'
@@ -257,7 +260,7 @@ function RuleForm({
                         onMouseLeave={e => { if (userId !== u.id) e.currentTarget.style.background = userId === u.id ? 'rgba(96,165,250,0.08)' : 'transparent' }}
                       >
                         <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: 'hsl(40 6% 90%)' }}>{u.fullName}</p>
-                        <p style={{ margin: 0, fontSize: 11, color: 'hsl(240 5% 55%)', marginTop: 1 }}>{u.email} · Balance: {fmt(u.balance)}</p>
+                        <p style={{ margin: 0, fontSize: 11, color: 'hsl(240 5% 55%)', marginTop: 1 }}>{u.email} · Balance: {fmt(u.balance, u.currency)}</p>
                       </div>
                     ))
                   })()}
@@ -268,16 +271,16 @@ function RuleForm({
         )}
         {selectedUser && !initial?.userId && (
           <p style={{ fontSize: 11, color: '#60a5fa', marginTop: 4 }}>
-            Current balance: {fmt(selectedUser.balance)}
+            Current balance: {fmt(selectedUser.balance, selectedUser.currency)}
           </p>
         )}
       </div>
 
       {/* Amount */}
       <div>
-        <label style={labelStyle}>Deposit Amount (USD)</label>
+        <label style={labelStyle}>Deposit Amount ({selectedUser?.currency ?? 'USD'})</label>
         <div style={{ position: 'relative' }}>
-          <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#60a5fa', fontWeight: 700, fontSize: 13 }}>$</span>
+          <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#60a5fa', fontWeight: 700, fontSize: 13 }}>{currencySymbol(selectedUser?.currency)}</span>
           <input
             required
             type="number"
@@ -322,7 +325,7 @@ function RuleForm({
         </div>
         <p style={{ fontSize: 11, color: 'hsl(240 5% 45%)', marginTop: 6 }}>
           Selected: <span style={{ color: '#60a5fa' }}>{interval.label}</span>
-          {amount && ` — ${fmt(Number(amount))} every ${interval.label.toLowerCase()}`}
+          {amount && ` — ${fmt(Number(amount), selectedUser?.currency)} every ${interval.label.toLowerCase()}`}
         </p>
       </div>
 
@@ -536,7 +539,7 @@ export function AdminAutoDeposit() {
 
                     {/* Amount */}
                     <td style={{ padding: '13px 10px' }}>
-                      <span style={{ fontWeight: 800, color: '#60a5fa', fontSize: 14 }}>{fmt(rule.amount)}</span>
+                      <span style={{ fontWeight: 800, color: '#60a5fa', fontSize: 14 }}>{fmt(rule.amount, rule.userCurrency)}</span>
                     </td>
 
                     {/* Interval */}
@@ -632,7 +635,7 @@ export function AdminAutoDeposit() {
             <strong style={{ color: 'hsl(40 10% 92%)' }}>{delTarget.userName}</strong>?
           </p>
           <p style={{ fontSize: 12, color: 'hsl(240 5% 45%)', marginBottom: 20 }}>
-            {fmt(delTarget.amount)} every {delTarget.intervalLabel} — {delTarget.totalRuns} runs completed.
+            {fmt(delTarget.amount, delTarget.userCurrency)} every {delTarget.intervalLabel} — {delTarget.totalRuns} runs completed.
             This cannot be undone.
           </p>
           <div style={{ display: 'flex', gap: 10 }}>

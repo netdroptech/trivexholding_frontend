@@ -1,3 +1,4 @@
+import { currencySymbol } from '@/lib/currency'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, Filter, CheckCircle2, X, Clock, ChevronRight, RefreshCw, ImageIcon, ExternalLink } from 'lucide-react'
@@ -18,6 +19,7 @@ interface Transaction {
   createdAt:   string
   completedAt?: string
   user: {
+    currency?: string | null
     id:        string
     firstName: string
     lastName:  string
@@ -292,7 +294,7 @@ export function AdminTransactions() {
                       </td>
 
                       <td style={{ padding: '11px 14px', fontSize: 12.5, fontWeight: 700, color: isOut ? '#f87171' : '#60a5fa', whiteSpace: 'nowrap' }}>
-                        {isOut ? '−' : '+'} ${Number(tx.amount).toLocaleString()}
+                        {isOut ? '−' : '+'} {currencySymbol(tx.user?.currency)}{Number(tx.amount).toLocaleString()}
                       </td>
 
                       <td style={{ padding: '11px 14px', fontSize: 11, color: 'hsl(240 5% 48%)', whiteSpace: 'nowrap' }}>

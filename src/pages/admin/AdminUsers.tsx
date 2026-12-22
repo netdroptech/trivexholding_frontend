@@ -1,3 +1,4 @@
+import { currencySymbol } from '@/lib/currency'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, Filter, ChevronRight, ChevronUp, ChevronDown, RefreshCw } from 'lucide-react'
@@ -6,6 +7,7 @@ import { adminApi } from '@/lib/api'
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface RealUser {
+  currency?:        string | null
   id:               string
   firstName:        string
   lastName:         string
@@ -247,8 +249,8 @@ export function AdminUsers() {
                       <td style={{ padding: '11px 14px' }}>
                         <span style={{ fontSize: 11, fontWeight: 700, color: PLAN_COLORS[u.plan] || '#94a3b8' }}>{u.plan}</span>
                       </td>
-                      <td style={{ padding: '11px 14px', fontSize: 12.5, fontWeight: 700, color: '#60a5fa', whiteSpace: 'nowrap' }}>${Number(u.balance).toLocaleString()}</td>
-                      <td style={{ padding: '11px 14px', fontSize: 12, color: 'hsl(240 5% 60%)', whiteSpace: 'nowrap' }}>${Number(u.totalDeposits).toLocaleString()}</td>
+                      <td style={{ padding: '11px 14px', fontSize: 12.5, fontWeight: 700, color: '#60a5fa', whiteSpace: 'nowrap' }}>{currencySymbol(u.currency)}{Number(u.balance).toLocaleString()}</td>
+                      <td style={{ padding: '11px 14px', fontSize: 12, color: 'hsl(240 5% 60%)', whiteSpace: 'nowrap' }}>{currencySymbol(u.currency)}{Number(u.totalDeposits).toLocaleString()}</td>
                       <td style={{ padding: '11px 14px', fontSize: 11, color: 'hsl(240 5% 48%)', whiteSpace: 'nowrap' }}>{new Date(u.createdAt).toLocaleDateString()}</td>
                       <td style={{ padding: '11px 14px', fontSize: 11, color: u.lastLoginAt ? 'hsl(240 5% 55%)' : 'hsl(240 5% 35%)', whiteSpace: 'nowrap' }}>
                         {u.lastLoginAt ? formatLastSeen(u.lastLoginAt) : 'Never'}
