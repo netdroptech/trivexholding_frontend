@@ -26,6 +26,7 @@ interface UserDetail {
   kycStatus:        string
   plan:             string
   currency?:        string | null
+  gentleSuspend?:   boolean | null
   state?:           string
   username?:        string
   nationality?:     string
@@ -135,6 +136,8 @@ export function AdminUserDetail() {
   const [deleteModal, setDeleteModal] = useState(false)
   const [deleting,    setDeleting]    = useState(false)
 
+  const [gentleSaving, setGentleSaving] = useState(false)
+
   // Quick action modals
   const [modal,      setModal]      = useState<'deposit'|'withdraw'|'profit'|'balance'|'status'|null>(null)
   const [modalAmt,   setModalAmt]   = useState('')
@@ -191,7 +194,7 @@ export function AdminUserDetail() {
     setSaving(true); setSaveErr(''); setSaveMsg('')
     try {
       const res = await adminApi.put<{ success: boolean; data: UserDetail }>(`/admin/users/${id}`, form)
-      setUser(res.data)
+      setUser(u => ({ ...u!, ...res.data }))
       setForm(res.data)
       setEditing(false)
       setSaveMsg('Changes saved successfully.')
@@ -200,6 +203,22 @@ export function AdminUserDetail() {
       setSaveErr(e.message ?? 'Save failed.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  // ── Gentle suspend (warning only) ──────────────────────────────────────────
+  async function toggleGentleSuspend() {
+    if (!id || !user) return
+    const next = !user.gentleSuspend
+    setGentleSaving(true); setSaveErr('')
+    try {
+      await adminApi.put(`/admin/users/${id}`, { gentleSuspend: next })
+      setUser(u => ({ ...u!, gentleSuspend: next }))
+      setForm(f => ({ ...f, gentleSuspend: next }))   // so "Save Changes" can't undo it
+    } catch (e: any) {
+      setSaveErr(e.message ?? 'Could not change gentle suspend.')
+    } finally {
+      setGentleSaving(false)
     }
   }
 
@@ -496,6 +515,19 @@ export function AdminUserDetail() {
         </div>
       </div>
       <style>{`@keyframes liveBlink { 0%,100%{opacity:1;box-shadow:0 0 8px #60a5fa} 50%{opacity:0.3;box-shadow:none} }`}</style>
+
+      {/* ── GENTLE SUSPEND ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderRadius: 13, marginBottom: 20, background: user.gentleSuspend ? 'rgba(250,204,21,0.08)' : 'hsl(222 60% 5%)', border: `1px solid ${user.gentleSuspend ? 'rgba(250,204,21,0.35)' : 'rgba(255,255,255,0.07)'}` }}>
+        <AlertTriangle size={18} style={{ color: '#facc15', flexShrink: 0 }} />
+        <div style={{ flex: 1 }}>
+          <p style={{ fontSize: 14, fontWeight: 700, color: 'hsl(40 6% 90%)' }}>Gentle Suspend</p>
+          <p style={{ fontSize: 12, color: 'hsl(240 5% 55%)', marginTop: 2 }}>Shows a yellow "suspended" warning on the client's dashboard. Nothing is restricted.</p>
+        </div>
+        <button role="switch" aria-checked={!!user.gentleSuspend} aria-label="Gentle Suspend" onClick={toggleGentleSuspend} disabled={gentleSaving}
+          style={{ width: 46, height: 26, borderRadius: 999, border: 'none', padding: 3, flexShrink: 0, background: user.gentleSuspend ? '#facc15' : 'rgba(255,255,255,0.14)', cursor: gentleSaving ? 'wait' : 'pointer', opacity: gentleSaving ? 0.6 : 1 }}>
+          <span style={{ display: 'block', width: 20, height: 20, borderRadius: '50%', background: '#fff', transform: user.gentleSuspend ? 'translateX(20px)' : 'none', transition: 'transform 0.15s' }} />
+        </button>
+      </div>
 
       {/* Save / action messages */}
       {saveMsg && <div style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 9, background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.2)', fontSize: 13, color: '#60a5fa' }}>{saveMsg}</div>}

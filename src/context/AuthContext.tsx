@@ -28,6 +28,7 @@ export interface AuthUser {
   kycStatus:   string
   plan:        string
   currency?:   string | null
+  gentleSuspend?: boolean | null
   balance:     number
   totalDeposits:    number
   totalWithdrawals: number
@@ -74,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await api.get<{ success: boolean; data: AuthUser }>('/auth/me')
       setUser(res.data)
     } catch {
-      setUser(null)
+      // keep the current session; a rejected token is handled by apex:logout
     }
   }
 

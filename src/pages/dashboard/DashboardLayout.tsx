@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import logoImg from '@/assets/logo.png'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import {
+  AlertTriangle,
   LayoutDashboard, FileText, TrendingUp, Briefcase, BarChart2,
   Activity, Copy, Bot, Zap, Download, ArrowUpRight, Menu, LogOut,
   Bell, Settings, Building2, CandlestickChart, UserCircle2, KeyRound,
@@ -78,7 +79,16 @@ function timeAgo(dateStr: string): string {
 }
 
 export function DashboardLayout() {
-  const { user, logout } = useAuth()
+  const { user, logout, refreshUser } = useAuth()
+  const { pathname } = useLocation()
+
+  // Pick up admin changes (e.g. gentle suspend on/off) without a re-login
+  useEffect(() => { refreshUser() }, [pathname])
+  useEffect(() => {
+    const timer = setInterval(refreshUser, 30_000)
+    window.addEventListener('focus', refreshUser)
+    return () => { clearInterval(timer); window.removeEventListener('focus', refreshUser) }
+  }, [])
   const isPending    = user?.status === 'PENDING'
   const isSuspended  = user?.status === 'SUSPENDED'
   const isRestricted = isPending || isSuspended
@@ -673,6 +683,14 @@ export function DashboardLayout() {
             </div>
           </div>
         </header>
+
+        {/* Gentle suspend: a warning only, nothing is restricted */}
+        {user?.gentleSuspend && (
+          <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 18px', flexShrink: 0, background: 'rgba(250,204,21,0.12)', borderBottom: '1px solid rgba(250,204,21,0.4)', color: '#facc15' }}>
+            <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+            <span style={{ fontSize: 13, fontWeight: 700 }}>Account Suspended</span>
+          </div>
+        )}
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent', position: 'relative' }}>
